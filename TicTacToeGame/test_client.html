@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Test Client</title>
+    <!-- Preconnect to API server to speed up requests -->
+    <link rel="preconnect" href="http://localhost:8000">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            max-width: 300px;
+            margin: 20px auto;
+        }
+        .cell {
+            width: 100px;
+            height: 100px;
+            border: 2px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 300px;
+            margin: 20px auto;
+        }
+        button {
+            padding: 10px;
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #3a80d2;
+        }
+        .game-info {
+            margin: 20px auto;
+            max-width: 300px;
+        }
+        .error {
+            color: red;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic-Tac-Toe Test Client</h1>
+    
+    <div class="controls">
+        <button id="new-game">New Game</button>
+        <div>
+            <label for="difficulty">AI Difficulty:</label>
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+                <option value="unbeatable">Unbeatable</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="game-info">
+        <p id="status">Start a new game to begin playing.</p>
+    </div>
+    
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+    
+    <div id="error" class="error"></div>
+    
+    <div style="margin-top: 30px; padding: 15px; background-color: #f8f9fa; border-radius: 5px;">
+        <h3>Note about Sound Files</h3>
+        <p>The React frontend uses sound effects for moves, wins, and draws. If you're seeing errors about missing sound sources, you need to add sound files to:</p>
+        <code>/TicTacToeGame/frontend/public/sounds/</code>
+        <ul>
+            <li>move.mp3 - Sound played when a move is made</li>
+            <li>win.mp3 - Sound played when a player wins</li>
+            <li>draw.mp3 - Sound played when the game ends in a draw</li>
+        </ul>
+        <p>This test client doesn't use sound effects, so you can ignore these errors when testing here.</p>
+    </div>
+    
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let gameId = null;
+        let gameState = null;
+        
+        // DOM elements
+        const board = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const newGameBtn = document.getElementById('new-game');
+        const difficultySelect = document.getElementById('difficulty');
+        const statusEl = document.getElementById('status');
+        const errorEl = document.getElementById('error');
+        
+        // Event listeners
+        newGameBtn.addEventListener('click', startNewGame);
+        cells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                if (!gameId || gameState?.game_over) return;
+                
+                const index = parseInt(cell.dataset.index);
+                const row = Math.floor(index / 3);
+                const col = index % 3;
+                
+                makeMove(row, col);
+            });
+        });
+        
+        // Functions
+        async function startNewGame() {
+            try {
+                errorEl.textContent = '';
+                
+                const response = await fetch(`${API_URL}/games`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        game_type: 'classic_3x3',
+                        mode: 'single_player',
+                        difficulty: difficultySelect.value
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to start new game');
+                }
+                
+                const data = await response.json();
+                gameId = data.game_id;
+                gameState = data;
+                
+                updateBoard();
+                statusEl.textContent = `Current player: ${gameState.current_player}`;
+            } catch (error) {
+                console.error('Error starting new game:', error);
+                errorEl.textContent = error.message || 'Failed to start new game';
+            }
+        }
+        
+        async function makeMove(row, col) {
+            try {
+                if (gameState.board[row][col] !== null) {
+                    return; // Cell already taken
+                }
+                
+                errorEl.textContent = '';
+                
+                const response = await fetch(`${API_URL}/games/${gameId}/move`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        x: row,
+                        y: col
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to make move');
+                }
+                
+                const data = await response.json();
+                gameState = data;
+                
+                updateBoard();
+                updateStatus();
+            } catch (error) {
+                console.error('Error making move:', error);
+                errorEl.textContent = error.message || 'Failed to make move';
+            }
+        }
+        
+        function updateBoard() {
+            if (!gameState) return;
+            
+            cells.forEach((cell, index) => {
+                const row = Math.floor(index / 3);
+                const col = index % 3;
+                const value = gameState.board[row][col];
+                
+                cell.textContent = value || '';
+            });
+        }
+        
+        function updateStatus() {
+            if (!gameState) return;
+            
+            if (gameState.game_over) {
+                if (gameState.winner) {
+                    statusEl.textContent = `Game over! Winner: ${gameState.winner}`;
+                } else {
+                    statusEl.textContent = 'Game over! It\'s a draw!';
+                }
+            } else {
+                statusEl.textContent = `Current player: ${gameState.current_player}`;
+            }
+        }
+    </script>
+</body>
+</html>

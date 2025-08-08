@@ -1,0 +1,59 @@
+.game-controls {
+  margin: 2rem auto;
+  max-width: 400px;
+  text-align: center;
+}
+
+.game-status {
+  margin-bottom: 1.5rem;
+}
+
+.game-status h2 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.control-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.difficulty-selector {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.difficulty-selector select {
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid var(--board-border-color);
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+
+/* Sound toggle */
+.sound-toggle {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 5px;
+  color: var(--text-color);
+}
+
+/* Responsive design */
+@media (max-width: 500px) {
+  .game-status h2 {
+    font-size: 1.2rem;
+  }
+  
+  .control-buttons {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
